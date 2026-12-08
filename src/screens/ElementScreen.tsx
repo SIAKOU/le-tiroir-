@@ -3,11 +3,11 @@
  * ce qui s'est passé avant.
  */
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { listDocuments, type Document } from '../db/documentRepo';
 import type { Element } from '../db/elementRepo';
 import { joursRestants, parseIsoDate, urgence } from '../domain/echeance';
-import { formatEcheance } from '../lib/date';
+import { formatEcheance, parseFrDate } from '../lib/date';
 
 export interface ElementScreenProps {
   element: Element;
@@ -15,6 +15,7 @@ export interface ElementScreenProps {
   onRetour?: () => void;
   onModifier?: () => void;
   onAjouterPage?: () => void;
+  onModifierDate?: (iso: string | null) => void;
 }
 
 const COULEURS = {
@@ -37,9 +38,14 @@ export function ElementScreen({
   onRetour,
   onModifier,
   onAjouterPage,
+  onModifierDate,
 }: ElementScreenProps) {
   const reference = now ?? new Date();
   const [documents, setDocuments] = useState<Document[]>([]);
+  const [edition, setEdition] = useState(false);
+  const [dateEditee, setDateEditee] = useState(
+    element.dateEcheance ? formatEcheance(new Date(element.dateEcheance)) : ''
+  );
 
   useEffect(() => {
     let annule = false;
@@ -74,6 +80,38 @@ export function ElementScreen({
           {jours === null ? 'Aucun rappel programmé' : jourLisible(jours)}
         </Text>
       </View>
+
+      {edition ? (
+        <View style={styles.bloc}>
+          <Text style={styles.blocTitre}>Nouvelle échéance</Text>
+          <TextInput
+            style={styles.input}
+            value={dateEditee}
+            onChangeText={setDateEditee}
+            accessibilityLabel="Nouvelle échéance"
+            placeholder="JJ/MM/AAAA"
+            keyboardType="numbers-and-punctuation"
+          />
+          <Pressable
+            style={styles.bouton}
+            accessibilityRole="button"
+            onPress={() => {
+              onModifierDate?.(dateEditee.trim() ? parseFrDate(dateEditee) : null);
+              setEdition(false);
+            }}
+          >
+            <Text style={styles.boutonTexte}>Valider</Text>
+          </Pressable>
+        </View>
+      ) : onModifierDate ? (
+        <Pressable
+          style={styles.corriger}
+          accessibilityRole="button"
+          onPress={() => setEdition(true)}
+        >
+          <Text style={styles.corrigerTexte}>Corriger la date</Text>
+        </Pressable>
+      ) : null}
 
       {element.emplacementOriginal ? (
         <View style={styles.bloc}>
@@ -138,6 +176,17 @@ const styles = StyleSheet.create({
   blocTitre: { fontSize: 12, fontWeight: '700', letterSpacing: 1, color: '#6B6B6B', marginBottom: 6 },
   blocTexte: { fontSize: 15, color: '#1A1A1A' },
   page: { width: '100%', height: 220, backgroundColor: '#FFFFFF', borderRadius: 12, marginBottom: 8 },
+  input: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: '#1A1A1A',
+    marginBottom: 10,
+  },
+  corriger: { paddingVertical: 10, marginBottom: 10 },
+  corrigerTexte: { color: '#6B6B6B', fontSize: 15, textDecorationLine: 'underline' },
   actions: { gap: 10 },
   bouton: { backgroundColor: '#1A1A1A', borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
   boutonTexte: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },

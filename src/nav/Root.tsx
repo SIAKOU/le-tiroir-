@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { getElement, type Element } from '../db/elementRepo';
+import { getElement, updateElement, type Element } from '../db/elementRepo';
 import { ensurePersonalEspace, getEntrepriseEspace } from '../db/espaceRepo';
 import { askPermission } from '../notify/schedule';
 import { rafraichirRappels } from '../notify/refresh';
@@ -96,7 +96,17 @@ export function Root() {
   }
 
   if (ecran === 'fiche' && element) {
-    return <ElementScreen element={element} onRetour={retour} />;
+    return (
+      <ElementScreen
+        element={element}
+        onRetour={retour}
+        onModifierDate={async iso => {
+          const corrige = await updateElement(element.id, { dateEcheance: iso });
+          if (corrige) setElement(corrige);
+          await rafraichirRappels(null);
+        }}
+      />
+    );
   }
 
   if (ecran === 'recherche') {

@@ -1,5 +1,5 @@
 import { __setDbForTests } from '../connection';
-import { createElement, listDashboard } from '../elementRepo';
+import { createElement, deleteElement, getElement, listDashboard, updateElement } from '../elementRepo';
 import { createEntrepriseEspace, ensurePersonalEspace } from '../espaceRepo';
 import { createMigratedTestDb } from '../../test-support/testDb';
 
@@ -62,4 +62,43 @@ test('une échéance dépassée tombe dans « en retard »', async () => {
   });
   const d = await listDashboard(perso.id, new Date(2026, 11, 8));
   expect(d.retard.map(e => e.titre)).toEqual(['Assurance habitation']);
+});
+
+test('corrige une date lue de travers par l’OCR', async () => {
+  const perso = await ensurePersonalEspace();
+  const cree = await createElement({
+    espaceId: perso.id,
+    titre: 'Attestation',
+    type: 'attestation',
+    dateEcheance: '2026-01-01',
+  });
+
+  const corrige = await updateElement(cree.id, { dateEcheance: '2027-01-01' });
+  expect(corrige?.dateEcheance).toBe('2027-01-01');
+  expect(corrige?.titre).toBe('Attestation');
+  expect(new Date(corrige!.modifieLe).getTime()).toBeGreaterThanOrEqual(new Date(cree.creeLe).getTime());
+});
+
+test('efface une échéance en la passant à null', async () => {
+  const perso = await ensurePersonalEspace();
+  const cree = await createElement({
+    espaceId: perso.id,
+    titre: 'Sans importance',
+    type: 'autre',
+    dateEcheance: '2027-01-01',
+  });
+  const corrige = await updateElement(cree.id, { dateEcheance: null });
+  expect(corrige?.dateEcheance).toBeNull();
+});
+
+test('supprime un élément et ses documents', async () => {
+  const perso = await ensurePersonalEspace();
+  const cree = await createElement({
+    espaceId: perso.id,
+    titre: 'À jeter',
+    type: 'autre',
+    dateEcheance: null,
+  });
+  await deleteElement(cree.id);
+  expect(await getElement(cree.id)).toBeNull();
 });

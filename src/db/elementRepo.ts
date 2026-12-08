@@ -134,6 +134,59 @@ export async function getElement(id: string): Promise<Element | null> {
   return row ? mapElement(row) : null;
 }
 
+export interface ElementPatch {
+  titre?: string;
+  type?: TypeElement;
+  emetteur?: string | null;
+  dateEcheance?: string | null;
+  recurrence?: Recurrence;
+  montant?: number | null;
+  emplacementOriginal?: string | null;
+  note?: string | null;
+}
+
+/**
+ * Corrige un élément. L'OCR se trompe : l'utilisateur doit toujours pouvoir
+ * rectifier une date sans resaisir le document.
+ */
+export async function updateElement(id: string, patch: ElementPatch): Promise<Element | null> {
+  const db = await getDb();
+  const champs: string[] = [];
+  const valeurs: unknown[] = [];
+
+  const colonnes: Record<keyof ElementPatch, string> = {
+    titre: 'titre',
+    type: 'type',
+    emetteur: 'emetteur',
+    dateEcheance: 'date_echeance',
+    recurrence: 'recurrence',
+    montant: 'montant',
+    emplacementOriginal: 'emplacement_original',
+    note: 'note',
+  };
+
+  for (const [cle, colonne] of Object.entries(colonnes) as [keyof ElementPatch, string][]) {
+    if (cle in patch) {
+      champs.push(`${colonne} = ?`);
+      valeurs.push(patch[cle] ?? null);
+    }
+  }
+
+  if (champs.length === 0) return getElement(id);
+
+  champs.push('modifie_le = ?');
+  valeurs.push(new Date().toISOString(), id);
+
+  await db.runAsync(`UPDATE element SET ${champs.join(', ')} WHERE id = ?`, valeurs);
+  return getElement(id);
+}
+
+/** Supprime un élément ; ses documents et son texte OCR suivent (ON DELETE CASCADE). */
+export async function deleteElement(id: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM element WHERE id = ?', [id]);
+}
+
 /** Tous les éléments d'un espace (`null` = tous les espaces), échéance d'abord. */
 export async function listElements(espaceId: string | null): Promise<Element[]> {
   const db = await getDb();

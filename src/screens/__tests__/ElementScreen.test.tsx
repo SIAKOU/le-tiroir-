@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { ElementScreen } from '../ElementScreen';
 import type { Element } from '../../db/elementRepo';
 
@@ -33,4 +33,17 @@ test('affiche l’échéance en clair et le nombre de jours restants', async () 
 test('affiche où se trouve l’original', async () => {
   const r = await render(<ElementScreen element={element} now={new Date(2027, 2, 1)} />);
   expect(r.getByText('Tiroir du bureau')).toBeTruthy();
+});
+
+test('permet de corriger une date mal lue par l’OCR', async () => {
+  const onModifierDate = jest.fn();
+  const r = await render(
+    <ElementScreen element={element} now={new Date(2027, 2, 1)} onModifierDate={onModifierDate} />
+  );
+
+  await fireEvent.press(r.getByText('Corriger la date'));
+  await fireEvent.changeText(r.getByLabelText('Nouvelle échéance'), '01/01/2028');
+  await fireEvent.press(r.getByText('Valider'));
+
+  expect(onModifierDate).toHaveBeenCalledWith('2028-01-01');
 });
