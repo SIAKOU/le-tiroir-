@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { Root } from './nav/Root';
+import { Root } from './src/nav/Root';
 
 export default function App() {
   return (
