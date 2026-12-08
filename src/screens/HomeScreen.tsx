@@ -15,7 +15,7 @@ const VIDE: Dashboard = { retard: [], semaine: [], mois: [], aJour: 0 };
 
 export interface HomeScreenProps {
   now?: Date;
-  onScanner?: () => void;
+  onScanner?: (espaceId: string | null) => void;
 }
 
 export function HomeScreen({ now, onScanner }: HomeScreenProps) {
@@ -79,7 +79,11 @@ export function HomeScreen({ now, onScanner }: HomeScreenProps) {
         <Text style={styles.aJour}>{dashboard.aJour} à jour</Text>
       </ScrollView>
 
-      <Pressable style={styles.scanner} onPress={onScanner} accessibilityRole="button">
+      <Pressable
+        style={styles.scanner}
+        onPress={() => onScanner?.(espaceId)}
+        accessibilityRole="button"
+      >
         <Text style={styles.scannerTexte}>Scanner</Text>
       </Pressable>
     </View>

@@ -1,23 +1,37 @@
 /**
- * Racine de l'application : verrou d'abord, accueil ensuite.
+ * Racine de l'application : verrou d'abord, accueil ensuite, capture à la
+ * demande.
  *
- * Pas de bibliothèque de navigation pour l'instant : les écrans de la v1
- * s'empilent depuis l'accueil et reviennent par un bouton. Une pile complète
- * serait de la dépendance sans usage.
+ * Pas de bibliothèque de navigation pour l'instant : trois écrans et un état
+ * suffisent. Une pile complète serait de la dépendance sans usage.
  */
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppLock } from '../security/lock';
+import { ensurePersonalEspace } from '../db/espaceRepo';
+import { CaptureScreen } from '../screens/CaptureScreen';
 import { HomeScreen } from '../screens/HomeScreen';
+
+type Ecran = 'accueil' | 'capture';
 
 export function Root() {
   const { state, unlock } = useAppLock();
   const [erreur, setErreur] = useState<string | null>(null);
+  const [ecran, setEcran] = useState<Ecran>('accueil');
+  const [espaceActif, setEspaceActif] = useState<string>('');
 
   const onUnlock = useCallback(async () => {
     const ok = await unlock();
     setErreur(ok ? null : 'Déverrouillage annulé.');
   }, [unlock]);
+
+  // « Tout voir » n'est pas un espace d'écriture : un nouveau document va
+  // toujours dans l'espace personnel quand aucune entreprise n'est active.
+  const demarrerCapture = useCallback(async (espaceId: string | null) => {
+    const cible = espaceId ?? (await ensurePersonalEspace()).id;
+    setEspaceActif(cible);
+    setEcran('capture');
+  }, []);
 
   if (state === 'verrouille') {
     return (
@@ -32,7 +46,17 @@ export function Root() {
     );
   }
 
-  return <HomeScreen />;
+  if (ecran === 'capture') {
+    return (
+      <CaptureScreen
+        espaceId={espaceActif}
+        onTermine={() => setEcran('accueil')}
+        onAnnuler={() => setEcran('accueil')}
+      />
+    );
+  }
+
+  return <HomeScreen onScanner={demarrerCapture} />;
 }
 
 const styles = StyleSheet.create({
