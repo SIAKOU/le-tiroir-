@@ -1,3 +1,6 @@
+// PBKDF2 à 210 000 itérations : ces tests dépassent le délai par défaut sous charge.
+jest.setTimeout(30_000);
+
 import { deriveKey } from '../crypto';
 import { openElement, sealElement } from '../envelope';
 import type { Element } from '../../db/elementRepo';

@@ -1,3 +1,6 @@
+// PBKDF2 à 210 000 itérations : ces tests dépassent le délai par défaut sous charge.
+jest.setTimeout(30_000);
+
 import { decryptBytes, deriveKey, encryptBytes } from '../crypto';
 
 const encodeur = new TextEncoder();

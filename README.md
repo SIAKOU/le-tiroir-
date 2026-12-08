@@ -10,7 +10,8 @@ compte n'est obligatoire.
 - Conception : [`docs/superpowers/specs/2026-12-08-le-tiroir-design.md`](docs/superpowers/specs/2026-12-08-le-tiroir-design.md)
 - Plan : [`docs/superpowers/plans/2026-12-08-le-tiroir-v1.md`](docs/superpowers/plans/2026-12-08-le-tiroir-v1.md)
 - Validation appareils : [`docs/validations/2026-12-08-v1-appareils.md`](docs/validations/2026-12-08-v1-appareils.md)
-- **État : v1 codée et testée en local (62 tests verts). Reste le build interne et la validation sur appareils réels.**
+- **État : v1 complète, v2 (partage chiffré) à mi-parcours — 94 tests verts.**
+  Reste : build interne, validation sur appareils réels, transport Supabase.
 
 ## Identifiants
 
@@ -25,7 +26,7 @@ compte n'est obligatoire.
 
 ```bash
 npm install
-npm test            # 62 tests
+npm test            # 94 tests
 npm run typecheck   # tsc --noEmit
 
 npx expo start --dev-client   # build natif obligatoire : SQLCipher et ML Kit
@@ -61,6 +62,11 @@ src/
 ├── notify/plan.ts         plan de rappels, une notification par jour (pur, testé)
 ├── notify/schedule.ts     programmation système + diagnostic
 ├── security/relock.ts     politique de reverrouillage (pur, testé)
+├── sync/                  partage chiffré de bout en bout
+│   ├── crypto.ts          XChaCha20-Poly1305 + PBKDF2 (pur, testé)
+│   ├── envelope.ts        scellement d'un enregistrement (testé)
+│   ├── merge.ts           réconciliation « le plus récent gagne » (testé)
+│   └── engine.ts          cycle pull → sceller → comparer → appliquer → push (testé)
 ├── screens/               Accueil, Capture, Confirmation, Fiche, Recherche, Réglages
 └── test-support/testDb.ts base SQLite réelle en test (node:sqlite, FTS5 inclus)
 ```
