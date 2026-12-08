@@ -14,6 +14,8 @@ export interface SettingsScreenProps {
   onEffacer?: () => void;
   onAjouterEntreprise?: () => void;
   onVoirRappels?: () => void;
+  onPartager?: () => void;
+  onRejoindre?: () => void;
 }
 
 interface RappelProgramme {
@@ -21,7 +23,12 @@ interface RappelProgramme {
   resume: string;
 }
 
-export function SettingsScreen({ onEffacer, onAjouterEntreprise }: SettingsScreenProps) {
+export function SettingsScreen({
+  onEffacer,
+  onAjouterEntreprise,
+  onPartager,
+  onRejoindre,
+}: SettingsScreenProps) {
   const [rappels, setRappels] = useState<RappelProgramme[]>([]);
   const [biometrie, setBiometrie] = useState(true);
 
@@ -88,6 +95,18 @@ export function SettingsScreen({ onEffacer, onAjouterEntreprise }: SettingsScree
       <Pressable style={styles.bouton} onPress={onExport} accessibilityRole="button">
         <Text style={styles.boutonTexte}>Exporter mes données</Text>
       </Pressable>
+
+      {onPartager ? (
+        <Pressable style={styles.bouton} onPress={onPartager} accessibilityRole="button">
+          <Text style={styles.boutonTexte}>Partager mes papiers</Text>
+        </Pressable>
+      ) : null}
+
+      {onRejoindre ? (
+        <Pressable style={styles.bouton} onPress={onRejoindre} accessibilityRole="button">
+          <Text style={styles.boutonTexte}>Rejoindre un tiroir</Text>
+        </Pressable>
+      ) : null}
 
       {onAjouterEntreprise ? (
         <Pressable style={styles.bouton} onPress={onAjouterEntreprise} accessibilityRole="button">

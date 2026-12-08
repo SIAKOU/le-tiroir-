@@ -17,9 +17,19 @@ import { ElementScreen } from '../screens/ElementScreen';
 import { EntrepriseScreen } from '../screens/EntrepriseScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { SearchScreen } from '../screens/SearchScreen';
+import { PartageScreen } from '../screens/PartageScreen';
+import { RejoindreScreen } from '../screens/RejoindreScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 
-type Ecran = 'accueil' | 'capture' | 'fiche' | 'recherche' | 'reglages' | 'entreprise';
+type Ecran =
+  | 'accueil'
+  | 'capture'
+  | 'fiche'
+  | 'recherche'
+  | 'reglages'
+  | 'entreprise'
+  | 'partage'
+  | 'rejoindre';
 
 export function Root() {
   const { state, unlock } = useAppLock();
@@ -125,12 +135,22 @@ export function Root() {
     );
   }
 
+  if (ecran === 'partage') {
+    return <PartageScreen onRetour={retour} onContinuer={retour} />;
+  }
+
+  if (ecran === 'rejoindre') {
+    return <RejoindreScreen onRetour={retour} onRejoindre={retour} />;
+  }
+
   if (ecran === 'reglages') {
     return (
       <SettingsScreen
         onEffacer={retour}
         onAjouterEntreprise={() => setEcran('entreprise')}
         onVoirRappels={retour}
+        onPartager={() => setEcran('partage')}
+        onRejoindre={() => setEcran('rejoindre')}
       />
     );
   }

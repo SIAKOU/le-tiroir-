@@ -44,17 +44,32 @@ code ne déchiffre pas, un blob altéré est rejeté (intégrité), deux chiffre
 contenu diffèrent, une suppression distante plus récente gagne, un blob indéchiffrable
 n'empêche pas les autres enregistrements de passer.
 
-## Ce qui reste
+## Ce qui est livré en plus (tests compris)
 
-1. **Transport Supabase** (`src/sync/supabase.ts`) : table
-   `records(id, espace_id, updated_at, deleted, blob bytea)` avec RLS par appartenance à un
-   foyer. Nécessite l'URL du projet et la clé anonyme.
-2. **Modèle de foyer** : `foyer(id, sel, cree_le)` et `membre(foyer_id, user_id)` — le sel
-   est public (il faut le même sur tous les appareils), la clé ne l'est pas.
-3. **Interface** : écran « Partager avec… » générant un code, écran de saisie du code sur
-   le second appareil, et l'avertissement explicite sur la perte du code.
-4. **Déclenchement** : synchronisation au déverrouillage, après chaque enregistrement, et
-   sur action manuelle.
+| Module | Rôle |
+|---|---|
+| `src/sync/foyer.ts` | code de partage 16 symboles, alphabet sans 0/O/1/I/L, sel |
+| `src/sync/base64.ts` | encodage sans Buffer ni atob (identique sur iOS/Android/test) |
+| `src/sync/supabase.ts` | transport PostgREST : pull avec delta, push en upsert |
+| `src/sync/config.ts` | lecture des identifiants, partage indisponible si absents |
+| `src/sync/partage.ts` | foyer local, dérivation de clé, cycle de synchronisation |
+| `src/sync/store.ts` | foyer conservé dans le Keychain |
+| `supabase/migrations/001_records.sql` | tables `foyers`, `membres`, `records` + RLS |
+| `PartageScreen`, `RejoindreScreen` | affichage du code, avertissement, saisie |
+
+## Ce qui reste — et qui bloque la mise en service
+
+1. **Authentification Supabase.** Les politiques RLS s'appuient sur `auth.uid()` : sans
+   session utilisateur, `records` est inaccessible en lecture comme en écriture. Il faut
+   appeler `supabase.auth.signInAnonymously()` au premier partage et insérer la ligne
+   correspondante dans `membres`. **Rien ne fonctionnera en réseau avant cette étape.**
+2. **Création du foyer côté serveur** : insérer `foyers(sel)` puis `membres(foyer_id,
+   user_id)`. Aucune interface ne le fait encore.
+3. **Déclenchement automatique** : `rafraichirRappels` est branché, la synchronisation ne
+   l'est pas. Il manque l'appel à `synchroniserFoyer` au déverrouillage et après chaque
+   enregistrement.
+4. **Résolution du `depuis`** : le moteur accepte un horodatage de départ, rien ne le
+   persiste encore.
 
 ## Ce qui ne change pas
 
