@@ -10,8 +10,8 @@ compte n'est obligatoire.
 - Conception : [`docs/superpowers/specs/2026-12-08-le-tiroir-design.md`](docs/superpowers/specs/2026-12-08-le-tiroir-design.md)
 - Plan : [`docs/superpowers/plans/2026-12-08-le-tiroir-v1.md`](docs/superpowers/plans/2026-12-08-le-tiroir-v1.md)
 - Validation appareils : [`docs/validations/2026-12-08-v1-appareils.md`](docs/validations/2026-12-08-v1-appareils.md)
-- **État : v1 complète, v2 (partage chiffré) livrée hors réseau — 146 tests verts.**
-  Reste : build interne, validation appareils, authentification Supabase et branchement du cycle de synchronisation.
+- **État : v1 et v2 complètes et validées contre le vrai serveur (149 tests).**
+  Reste : build interne et validation sur appareils physiques.
 
 ## Identifiants
 
@@ -26,7 +26,7 @@ compte n'est obligatoire.
 
 ```bash
 npm install
-npm test            # 146 tests
+npm test            # 147 tests (+2 tests réseau à la demande)
 npm run typecheck   # tsc --noEmit
 
 npx expo start --dev-client   # build natif obligatoire : SQLCipher et ML Kit
@@ -81,6 +81,17 @@ src/
 
 **Deux espaces étanches** : `Personnel` (toujours présent) et `Nom de l'entreprise`
 (optionnel). Le sélecteur en haut de l'accueil propose aussi « Tout voir ».
+
+## Vérifier le partage contre le vrai serveur
+
+```bash
+node scripts/verifier-supabase.mjs            # 7 étapes, sans Jest
+SUPABASE_E2E=1 npx jest src/sync/__tests__/e2e.serveur.test.ts   # deux appareils, vraie crypto
+```
+
+Le second simule un appareil qui crée le foyer et y dépose un document chiffré, un second
+qui rejoint par lien et le déchiffre, et un troisième membre du foyer mais muni d'un mauvais
+code, qui ne doit rien pouvoir lire.
 
 ## Ce qui est vérifié et ce qui ne l'est pas
 
