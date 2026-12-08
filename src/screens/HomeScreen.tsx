@@ -17,9 +17,17 @@ export interface HomeScreenProps {
   now?: Date;
   onScanner?: (espaceId: string | null) => void;
   onReglages?: () => void;
+  onRecherche?: () => void;
+  onOuvrir?: (elementId: string) => void;
 }
 
-export function HomeScreen({ now, onScanner, onReglages }: HomeScreenProps) {
+export function HomeScreen({
+  now,
+  onScanner,
+  onReglages,
+  onRecherche,
+  onOuvrir,
+}: HomeScreenProps) {
   // La date de référence est figée au montage : sans cela, `new Date()` crée un
   // objet neuf à chaque rendu et relance l'effet de chargement en boucle.
   const reference = useRef(now ?? new Date()).current;
@@ -72,16 +80,32 @@ export function HomeScreen({ now, onScanner, onReglages }: HomeScreenProps) {
     <View style={styles.ecran}>
       <View style={styles.entete}>
         <Text style={styles.marque}>Le Tiroir</Text>
-        <Pressable onPress={onReglages} accessibilityRole="button" accessibilityLabel="Réglages">
-          <Text style={styles.reglages}>Réglages</Text>
-        </Pressable>
+        <View style={styles.liens}>
+          <Pressable onPress={onRecherche} accessibilityRole="button" accessibilityLabel="Rechercher">
+            <Text style={styles.reglages}>Rechercher</Text>
+          </Pressable>
+          <Pressable onPress={onReglages} accessibilityRole="button" accessibilityLabel="Réglages">
+            <Text style={styles.reglages}>Réglages</Text>
+          </Pressable>
+        </View>
       </View>
       <EspaceSwitcher espaces={espaces} value={espaceId} onChange={onChange} />
 
       <ScrollView contentContainerStyle={styles.contenu}>
-        <Section titre="En retard" elements={dashboard.retard} now={reference} accent />
-        <Section titre="Cette semaine" elements={dashboard.semaine} now={reference} />
-        <Section titre="Ce mois-ci" elements={dashboard.mois} now={reference} />
+        <Section
+          titre="En retard"
+          elements={dashboard.retard}
+          now={reference}
+          onOuvrir={onOuvrir}
+          accent
+        />
+        <Section
+          titre="Cette semaine"
+          elements={dashboard.semaine}
+          now={reference}
+          onOuvrir={onOuvrir}
+        />
+        <Section titre="Ce mois-ci" elements={dashboard.mois} now={reference} onOuvrir={onOuvrir} />
         <Text style={styles.aJour}>{dashboard.aJour} à jour</Text>
       </ScrollView>
 
@@ -100,11 +124,13 @@ function Section({
   titre,
   elements,
   now,
+  onOuvrir,
   accent = false,
 }: {
   titre: string;
   elements: Dashboard['retard'];
   now: Date;
+  onOuvrir?: (elementId: string) => void;
   accent?: boolean;
 }) {
   return (
@@ -113,7 +139,9 @@ function Section({
       {elements.length === 0 ? (
         <Text style={styles.vide}>Rien pour l’instant</Text>
       ) : (
-        elements.map(element => <EcheanceCard key={element.id} element={element} now={now} />)
+        elements.map(element => (
+          <EcheanceCard key={element.id} element={element} now={now} onOuvrir={onOuvrir} />
+        ))
       )}
     </View>
   );
@@ -130,6 +158,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   marque: { fontSize: 28, fontWeight: '700', color: '#1A1A1A' },
+  liens: { flexDirection: 'row', gap: 16 },
   reglages: { fontSize: 15, color: '#6B6B6B' },
   contenu: { padding: 16, paddingBottom: 120 },
   section: { marginBottom: 20 },

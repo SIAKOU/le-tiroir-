@@ -23,3 +23,12 @@ test('affiche un état vide avant toute recherche', async () => {
   const r = await render(<SearchScreen espaceId={null} />);
   expect(r.getByText(/Cherche un papier/i)).toBeTruthy();
 });
+
+test('ouvre la fiche quand on touche un résultat', async () => {
+  const onOuvrir = jest.fn();
+  const r = await render(<SearchScreen espaceId={null} onOuvrir={onOuvrir} />);
+  await fireEvent.changeText(r.getByLabelText('Rechercher'), 'lave-linge');
+  await waitFor(() => expect(r.getByText('Facture électroménager')).toBeTruthy());
+  await fireEvent.press(r.getByText('Facture électroménager'));
+  expect(onOuvrir).toHaveBeenCalledWith('e1');
+});

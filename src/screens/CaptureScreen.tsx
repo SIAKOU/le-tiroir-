@@ -9,11 +9,17 @@ import { ConfirmScreen } from './ConfirmScreen';
 
 export interface CaptureScreenProps {
   espaceId: string;
+  typeEspace?: 'personnel' | 'entreprise';
   onTermine: () => void;
   onAnnuler: () => void;
 }
 
-export function CaptureScreen({ espaceId, onTermine, onAnnuler }: CaptureScreenProps) {
+export function CaptureScreen({
+  espaceId,
+  typeEspace,
+  onTermine,
+  onAnnuler,
+}: CaptureScreenProps) {
   const [pages, setPages] = useState<string[] | null>(null);
 
   const scanner = useCallback(async () => {
@@ -50,7 +56,13 @@ export function CaptureScreen({ espaceId, onTermine, onAnnuler }: CaptureScreenP
   }
 
   return (
-    <ConfirmScreen pages={pages} espaceId={espaceId} onEnregistre={onTermine} onAnnuler={onAnnuler} />
+    <ConfirmScreen
+      pages={pages}
+      espaceId={espaceId}
+      typeEspace={typeEspace}
+      onEnregistre={onTermine}
+      onAnnuler={onAnnuler}
+    />
   );
 }
 

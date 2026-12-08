@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { HomeScreen } from '../HomeScreen';
 
 jest.mock('../../db/espaceRepo', () => ({
@@ -41,4 +41,12 @@ test('le sélecteur propose Personnel, l’entreprise et Tout voir', async () =>
   await waitFor(() => expect(r.getByText('Tout voir')).toBeTruthy());
   expect(r.getByText('Personnel')).toBeTruthy();
   expect(r.getByText('Ma SARL')).toBeTruthy();
+});
+
+test('ouvre la fiche d’un document quand on touche sa carte', async () => {
+  const onOuvrir = jest.fn();
+  const r = await render(<HomeScreen onOuvrir={onOuvrir} />);
+  await waitFor(() => expect(r.getByText('Assurance habitation')).toBeTruthy());
+  await fireEvent.press(r.getByText('Assurance habitation'));
+  expect(onOuvrir).toHaveBeenCalledWith('e1');
 });

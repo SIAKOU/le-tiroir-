@@ -15,21 +15,23 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { addDocument, setOcrText } from '../db/documentRepo';
 import { createElement } from '../db/elementRepo';
 import type { TypeElement } from '../domain/echeance';
 import { formatEcheance, parseFrDate } from '../lib/date';
 import { guessType, parseDocument, type ParsedDocument } from '../ocr/parse';
-import { reconnaitreTexte } from '../ocr/scan';
+import { conserverPage, reconnaitreTexte } from '../ocr/scan';
 
 export interface ConfirmScreenProps {
   pages: string[];
   espaceId: string;
+  typeEspace?: 'personnel' | 'entreprise';
   onEnregistre?: () => void;
   onAnnuler?: () => void;
   now?: Date;
 }
 
-const TYPES: { value: TypeElement; label: string }[] = [
+const TYPES_PERSONNEL: { value: TypeElement; label: string }[] = [
   { value: 'identite', label: 'Identité' },
   { value: 'logement', label: 'Logement' },
   { value: 'vehicule', label: 'Véhicule' },
@@ -41,9 +43,19 @@ const TYPES: { value: TypeElement; label: string }[] = [
   { value: 'travail', label: 'Travail' },
 ];
 
+const TYPES_ENTREPRISE: { value: TypeElement; label: string }[] = [
+  { value: 'contrat', label: 'Contrat' },
+  { value: 'attestation', label: 'Attestation' },
+  { value: 'habilitation', label: 'Habilitation' },
+  { value: 'controle', label: 'Contrôle' },
+  { value: 'assurance', label: 'Assurance' },
+  { value: 'autre', label: 'Autre' },
+];
+
 export function ConfirmScreen({
   pages,
   espaceId,
+  typeEspace = 'personnel',
   onEnregistre,
   onAnnuler,
   now,
@@ -57,6 +69,8 @@ export function ConfirmScreen({
   const [dateSaisie, setDateSaisie] = useState('');
   const [montant, setMontant] = useState('');
   const [type, setType] = useState<TypeElement>('autre');
+  const types = typeEspace === 'entreprise' ? TYPES_ENTREPRISE : TYPES_PERSONNEL;
+  const [textes, setTextes] = useState<string[]>([]);
   const [demandeDate, setDemandeDate] = useState(false);
   const [enregistrement, setEnregistrement] = useState(false);
 
@@ -73,6 +87,7 @@ export function ConfirmScreen({
       setDateSaisie(parsed.dateEcheance ? formatEcheance(new Date(parsed.dateEcheance)) : '');
       setMontant(parsed.montant !== null ? String(parsed.montant) : '');
       setType(guessType(brut) ?? 'autre');
+      setTextes(textes);
       setLecture(false);
     })();
     return () => {
@@ -85,7 +100,7 @@ export function ConfirmScreen({
     const dateEcheance = dateSaisie.trim() ? parseFrDate(dateSaisie) : null;
     const montantNombre = montant.trim() ? Number(montant.replace(',', '.')) : null;
 
-    await createElement({
+    const cree = await createElement({
       espaceId,
       titre: titre.trim() || 'Document sans titre',
       type,
@@ -94,6 +109,14 @@ export function ConfirmScreen({
       montant: Number.isFinite(montantNombre) ? montantNombre : null,
       note: null,
     });
+
+    // Chaque page est conservée hors du cache et son texte versé dans l'index :
+    // sans cela, la fiche serait vide et la recherche ne trouverait rien.
+    for (let index = 0; index < pages.length; index += 1) {
+      const chemin = await conserverPage(pages[index], cree.id, index);
+      const document = await addDocument({ elementId: cree.id, type: 'photo', chemin });
+      await setOcrText(document.id, textes[index] ?? '');
+    }
 
     setEnregistrement(false);
     setDemandeDate(dateEcheance === null);
@@ -158,7 +181,7 @@ export function ConfirmScreen({
 
       <Text style={styles.label}>Type</Text>
       <View style={styles.types}>
-        {TYPES.map(option => {
+        {types.map(option => {
           const actif = option.value === type;
           return (
             <Pressable

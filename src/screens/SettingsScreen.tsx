@@ -12,6 +12,8 @@ import { exportAll } from '../export/exportAll';
 
 export interface SettingsScreenProps {
   onEffacer?: () => void;
+  onAjouterEntreprise?: () => void;
+  onVoirRappels?: () => void;
 }
 
 interface RappelProgramme {
@@ -19,7 +21,7 @@ interface RappelProgramme {
   resume: string;
 }
 
-export function SettingsScreen({ onEffacer }: SettingsScreenProps) {
+export function SettingsScreen({ onEffacer, onAjouterEntreprise }: SettingsScreenProps) {
   const [rappels, setRappels] = useState<RappelProgramme[]>([]);
   const [biometrie, setBiometrie] = useState(true);
 
@@ -86,6 +88,12 @@ export function SettingsScreen({ onEffacer }: SettingsScreenProps) {
       <Pressable style={styles.bouton} onPress={onExport} accessibilityRole="button">
         <Text style={styles.boutonTexte}>Exporter mes données</Text>
       </Pressable>
+
+      {onAjouterEntreprise ? (
+        <Pressable style={styles.bouton} onPress={onAjouterEntreprise} accessibilityRole="button">
+          <Text style={styles.boutonTexte}>Ajouter un espace entreprise</Text>
+        </Pressable>
+      ) : null}
 
       <Pressable style={styles.danger} onPress={onEffacerDemande} accessibilityRole="button">
         <Text style={styles.dangerTexte}>Tout effacer</Text>

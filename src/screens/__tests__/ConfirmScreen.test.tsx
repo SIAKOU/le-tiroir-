@@ -20,7 +20,12 @@ jest.mock('../../ocr/parse', () => ({
 }));
 
 jest.mock('../../db/elementRepo', () => ({
-  createElement: jest.fn(async (input: unknown) => input),
+  createElement: jest.fn(async (input: unknown) => ({ id: 'nouvel-element', ...(input as object) })),
+}));
+
+jest.mock('../../db/documentRepo', () => ({
+  addDocument: jest.fn(async (input: { chemin: string }) => ({ id: `doc-${input.chemin}`, ...input })),
+  setOcrText: jest.fn(async () => undefined),
 }));
 
 const mockCreate = createElement as jest.MockedFunction<typeof createElement>;
@@ -58,4 +63,30 @@ test('un scan sans date s’enregistre quand même et demande la date', async ()
 
   expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ dateEcheance: null }));
   await waitFor(() => expect(r.getByText(/Quand faut-il te prévenir/i)).toBeTruthy());
+});
+
+test('propose les types professionnels dans un espace entreprise', async () => {
+  const r = await render(
+    <ConfirmScreen pages={['file:///p.jpg']} espaceId="pro" typeEspace="entreprise" />
+  );
+  await waitFor(() => expect(r.getByText('Attestation')).toBeTruthy());
+  expect(r.getByText('Habilitation')).toBeTruthy();
+  expect(r.getByText('Contrat')).toBeTruthy();
+  expect(r.queryByText('Logement')).toBeNull();
+});
+
+test('enregistre chaque page scannée et son texte OCR', async () => {
+  const { addDocument, setOcrText } = jest.requireMock('../../db/documentRepo');
+  addDocument.mockClear();
+  setOcrText.mockClear();
+
+  const r = await render(<ConfirmScreen pages={['file:///p1.jpg', 'file:///p2.jpg']} espaceId="perso" />);
+  await waitFor(() => expect(r.getByDisplayValue('Attestation MAIF')).toBeTruthy());
+  await fireEvent.press(r.getByText('Enregistrer'));
+
+  await waitFor(() => expect(addDocument).toHaveBeenCalledTimes(2));
+  expect(setOcrText).toHaveBeenCalledTimes(2);
+  expect(addDocument).toHaveBeenCalledWith(
+    expect.objectContaining({ elementId: 'nouvel-element', chemin: 'file:///p1.jpg' })
+  );
 });

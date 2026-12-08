@@ -1,5 +1,5 @@
 /** Carte d'une échéance dans le tableau de bord. */
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { joursRestants, urgence } from '../domain/echeance';
 import type { Element } from '../db/elementRepo';
 import { formatEcheance } from '../lib/date';
@@ -12,16 +12,22 @@ const COULEURS = {
 } as const;
 
 export interface EcheanceCardProps {
-  element: Pick<Element, 'titre' | 'type' | 'dateEcheance'>;
+  element: Pick<Element, 'id' | 'titre' | 'type' | 'dateEcheance'>;
   now: Date;
+  onOuvrir?: (elementId: string) => void;
 }
 
-export function EcheanceCard({ element, now }: EcheanceCardProps) {
+export function EcheanceCard({ element, now, onOuvrir }: EcheanceCardProps) {
   const jours = element.dateEcheance ? joursRestants(element.dateEcheance, now) : null;
   const bande = jours === null ? 'ok' : urgence(jours);
 
   return (
-    <View style={styles.card}>
+    <Pressable
+      style={styles.card}
+      onPress={() => onOuvrir?.(element.id)}
+      accessibilityRole="button"
+      accessibilityLabel={element.titre}
+    >
       <View style={[styles.pastille, { backgroundColor: COULEURS[bande] }]} />
       <View style={styles.texte}>
         <Text style={styles.titre} numberOfLines={2}>
@@ -38,7 +44,7 @@ export function EcheanceCard({ element, now }: EcheanceCardProps) {
                 : ` · dans ${jours} j`}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
