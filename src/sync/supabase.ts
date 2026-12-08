@@ -13,6 +13,12 @@ export interface SupabaseConfig {
   url: string;
   anonKey: string;
   fetchImpl?: typeof fetch;
+  /**
+   * Fournit le jeton de la session en cours. Les politiques RLS s'appuient sur
+   * `auth.uid()` : sans jeton de session, la clé publiable seule ne donne accès
+   * à rien.
+   */
+  getAccessToken?: () => Promise<string>;
 }
 
 interface RecordRow {
@@ -23,10 +29,11 @@ interface RecordRow {
   blob: string;
 }
 
-function enTetes(config: SupabaseConfig): Record<string, string> {
+async function enTetes(config: SupabaseConfig): Promise<Record<string, string>> {
+  const jeton = config.getAccessToken ? await config.getAccessToken() : config.anonKey;
   return {
     apikey: config.anonKey,
-    Authorization: `Bearer ${config.anonKey}`,
+    Authorization: `Bearer ${jeton}`,
     'Content-Type': 'application/json',
   };
 }
@@ -56,7 +63,7 @@ export function createSupabaseTransport(config: SupabaseConfig): SyncTransport {
 
       const reponse = await fetchImpl(`${base}/rest/v1/records?${parametres.toString()}`, {
         method: 'GET',
-        headers: enTetes(config),
+        headers: await enTetes(config),
       });
       await verifierReponse(reponse, 'pull');
 
@@ -84,7 +91,7 @@ export function createSupabaseTransport(config: SupabaseConfig): SyncTransport {
       const reponse = await fetchImpl(`${base}/rest/v1/records`, {
         method: 'POST',
         headers: {
-          ...enTetes(config),
+          ...(await enTetes(config)),
           Prefer: 'resolution=merge-duplicates,return=minimal',
         },
         body: JSON.stringify(corps),

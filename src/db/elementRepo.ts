@@ -181,6 +181,54 @@ export async function updateElement(id: string, patch: ElementPatch): Promise<El
   return getElement(id);
 }
 
+/**
+ * Insère ou remplace un élément venu d'un autre appareil.
+ *
+ * L'horodatage distant est conservé tel quel : c'est lui qui arbitre les
+ * conflits, et le réécrire avec l'heure locale ferait gagner la mauvaise
+ * version au cycle suivant.
+ */
+export async function upsertElement(element: Element): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO element (
+      id, espace_id, personne_id, titre, type, emetteur, date_emission, date_echeance,
+      recurrence, montant, devise, emplacement_original, note, cree_le, modifie_le
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      espace_id = excluded.espace_id,
+      personne_id = excluded.personne_id,
+      titre = excluded.titre,
+      type = excluded.type,
+      emetteur = excluded.emetteur,
+      date_emission = excluded.date_emission,
+      date_echeance = excluded.date_echeance,
+      recurrence = excluded.recurrence,
+      montant = excluded.montant,
+      devise = excluded.devise,
+      emplacement_original = excluded.emplacement_original,
+      note = excluded.note,
+      modifie_le = excluded.modifie_le`,
+    [
+      element.id,
+      element.espaceId,
+      element.personneId,
+      element.titre,
+      element.type,
+      element.emetteur,
+      element.dateEmission,
+      element.dateEcheance,
+      element.recurrence,
+      element.montant,
+      element.devise,
+      element.emplacementOriginal,
+      element.note,
+      element.creeLe,
+      element.modifieLe,
+    ]
+  );
+}
+
 /** Supprime un élément ; ses documents et son texte OCR suivent (ON DELETE CASCADE). */
 export async function deleteElement(id: string): Promise<void> {
   const db = await getDb();

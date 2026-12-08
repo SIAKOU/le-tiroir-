@@ -114,3 +114,21 @@ test('une réponse en erreur lève un message lisible', async () => {
     createSupabaseTransport({ ...config, fetchImpl }).pull('foyer-1', null)
   ).rejects.toThrow(/403/);
 });
+
+test('utilise le jeton de session comme Bearer, pas la clé publiable', async () => {
+  let entetes: Record<string, string> = {};
+  const fetchImpl = (async (_url: string, init: RequestInit) => {
+    entetes = init.headers as Record<string, string>;
+    return reponse([]);
+  }) as unknown as typeof fetch;
+
+  const transport = createSupabaseTransport({
+    ...config,
+    fetchImpl,
+    getAccessToken: async () => 'jeton-session',
+  });
+  await transport.pull('foyer-1', null);
+
+  expect(entetes.Authorization).toBe('Bearer jeton-session');
+  expect(entetes.apikey).toBe('cle-anonyme');
+});

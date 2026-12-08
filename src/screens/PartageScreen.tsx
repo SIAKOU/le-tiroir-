@@ -12,19 +12,23 @@ import { genererCodePartage } from '../sync/foyer';
 
 export interface PartageScreenProps {
   code?: string;
+  /** Lien complet à envoyer : il porte aussi l'identifiant du foyer. */
+  lien?: string;
   onRetour?: () => void;
   onContinuer?: () => void;
 }
 
-export function PartageScreen({ code, onRetour, onContinuer }: PartageScreenProps) {
+export function PartageScreen({ code, lien, onRetour, onContinuer }: PartageScreenProps) {
   const codePartage = useMemo(() => code ?? genererCodePartage(), [code]);
   const blocs = codePartage.split('-');
 
   const partager = useCallback(async () => {
     await Share.share({
-      message: `Rejoins mon foyer Le Tiroir avec ce code : ${codePartage}`,
+      message: lien
+        ? `Rejoins mon tiroir Le Tiroir : ${lien}`
+        : `Rejoins mon foyer Le Tiroir avec ce code : ${codePartage}`,
     });
-  }, [codePartage]);
+  }, [codePartage, lien]);
 
   return (
     <ScrollView contentContainerStyle={styles.contenu}>
@@ -55,6 +59,15 @@ export function PartageScreen({ code, onRetour, onContinuer }: PartageScreenProp
         </View>
         <Text style={styles.legende}>À recopier tel quel, seize caractères.</Text>
       </View>
+
+      {lien ? (
+        <View style={styles.blocLien}>
+          <Text style={styles.mentionLien}>Lien à transmettre</Text>
+          <Text style={styles.lien} selectable>
+            {lien}
+          </Text>
+        </View>
+      ) : null}
 
       <Pressable style={styles.bouton} onPress={partager} accessibilityRole="button">
         <Text style={styles.boutonTexte}>Envoyer le code</Text>
@@ -101,6 +114,9 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   legende: { fontSize: 13, color: '#6B6B6B', marginTop: 10 },
+  blocLien: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14, marginBottom: 20 },
+  mentionLien: { fontSize: 12, color: '#6B6B6B', letterSpacing: 1, marginBottom: 6 },
+  lien: { fontSize: 13, color: '#1A1A1A', lineHeight: 19 },
   bouton: { backgroundColor: '#1A1A1A', borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
   boutonTexte: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
   avertissement: { backgroundColor: '#F5E9E7', borderRadius: 12, padding: 16, marginTop: 24 },

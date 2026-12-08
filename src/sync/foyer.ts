@@ -58,3 +58,31 @@ export function genererSel(): Uint8Array {
   globalThis.crypto.getRandomValues(sel);
   return sel;
 }
+
+export const SCHEME_LIEN = 'letiroir://f/';
+
+/**
+ * Lien de partage : identifiant du foyer + code.
+ *
+ * Le code seul ne suffit pas. Avec RLS actif, un appareil ne peut pas lister les
+ * foyers dont il n'est pas membre : il faut donc lui transmettre aussi
+ * l'identifiant du foyer, sinon il n'y a rien à rejoindre.
+ */
+export function encoderLienFoyer(foyerId: string, code: string): string {
+  return `${SCHEME_LIEN}${foyerId}/${normaliserCode(code)}`;
+}
+
+/** Extrait l'identifiant du foyer et le code d'un lien de partage. */
+export function decoderLienFoyer(lien: string): { foyerId: string; code: string } | null {
+  const nettoye = (lien ?? '').trim();
+  if (!nettoye.startsWith(SCHEME_LIEN)) return null;
+
+  const reste = nettoye.slice(SCHEME_LIEN.length);
+  const separateur = reste.indexOf('/');
+  if (separateur <= 0) return null;
+
+  const foyerId = reste.slice(0, separateur);
+  const code = normaliserCode(reste.slice(separateur + 1));
+  if (!foyerId || !validerCode(code)) return null;
+  return { foyerId, code };
+}

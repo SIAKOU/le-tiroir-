@@ -41,3 +41,8 @@ yarn-error.*
 /android
 node_modules/
 .superpowers/
+
+# secrets locaux
+.env
+.env.local
+.env.*.local

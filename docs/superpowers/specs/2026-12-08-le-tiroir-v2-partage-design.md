@@ -57,19 +57,26 @@ n'empêche pas les autres enregistrements de passer.
 | `supabase/migrations/001_records.sql` | tables `foyers`, `membres`, `records` + RLS |
 | `PartageScreen`, `RejoindreScreen` | affichage du code, avertissement, saisie |
 
+## Correction de conception : le lien, pas le code seul
+
+Première version : on rejoignait un foyer avec le seul code. **Impossible avec RLS** — un
+appareil ne peut pas lister les foyers dont il n'est pas encore membre, donc il n'a aucun
+moyen de traduire un code en identifiant de foyer.
+
+Le partage transmet donc un **lien** : `letiroir://f/<foyerId>/<CODE>`. Le code reste
+secret, l'identifiant du foyer ne l'est pas. Les deux sont nécessaires, et l'écran de
+partage affiche les deux.
+
 ## Ce qui reste — et qui bloque la mise en service
 
-1. **Authentification Supabase.** Les politiques RLS s'appuient sur `auth.uid()` : sans
-   session utilisateur, `records` est inaccessible en lecture comme en écriture. Il faut
-   appeler `supabase.auth.signInAnonymously()` au premier partage et insérer la ligne
-   correspondante dans `membres`. **Rien ne fonctionnera en réseau avant cette étape.**
-2. **Création du foyer côté serveur** : insérer `foyers(sel)` puis `membres(foyer_id,
-   user_id)`. Aucune interface ne le fait encore.
-3. **Déclenchement automatique** : `rafraichirRappels` est branché, la synchronisation ne
-   l'est pas. Il manque l'appel à `synchroniserFoyer` au déverrouillage et après chaque
-   enregistrement.
-4. **Résolution du `depuis`** : le moteur accepte un horodatage de départ, rien ne le
-   persiste encore.
+1. **Exécuter la migration** `supabase/migrations/001_records.sql` dans le SQL Editor du
+   projet. Vérifié ce jour : les tables `records` et `foyers` répondent **404**.
+2. **Activer l'authentification anonyme** (Authentication → Sign In / Providers →
+   Anonymous sign-ins). Vérifié ce jour : `anonymous_provider_disabled` (422).
+3. **Déclenchement automatique** : `synchroniserMaintenant` existe et est testé, mais rien
+   ne l'appelle encore au déverrouillage ni après un enregistrement.
+4. **Persistance du curseur `depuis`** : le moteur accepte un horodatage de départ, rien ne
+   le conserve encore.
 
 ## Ce qui ne change pas
 

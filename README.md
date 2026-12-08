@@ -10,7 +10,7 @@ compte n'est obligatoire.
 - Conception : [`docs/superpowers/specs/2026-12-08-le-tiroir-design.md`](docs/superpowers/specs/2026-12-08-le-tiroir-design.md)
 - Plan : [`docs/superpowers/plans/2026-12-08-le-tiroir-v1.md`](docs/superpowers/plans/2026-12-08-le-tiroir-v1.md)
 - Validation appareils : [`docs/validations/2026-12-08-v1-appareils.md`](docs/validations/2026-12-08-v1-appareils.md)
-- **État : v1 complète, v2 (partage chiffré) livrée hors réseau — 122 tests verts.**
+- **État : v1 complète, v2 (partage chiffré) livrée hors réseau — 146 tests verts.**
   Reste : build interne, validation appareils, authentification Supabase et branchement du cycle de synchronisation.
 
 ## Identifiants
@@ -26,7 +26,7 @@ compte n'est obligatoire.
 
 ```bash
 npm install
-npm test            # 122 tests
+npm test            # 146 tests
 npm run typecheck   # tsc --noEmit
 
 npx expo start --dev-client   # build natif obligatoire : SQLCipher et ML Kit
@@ -71,6 +71,9 @@ src/
 │   ├── base64.ts          encodage sans Buffer (testé)
 │   ├── supabase.ts        transport PostgREST (testé)
 │   ├── partage.ts         foyer local + dérivation + cycle (testé)
+│   ├── auth.ts            session anonyme Supabase (testé)
+│   ├── foyers.ts          foyer distant, appartenance, sel (testé)
+│   ├── service.ts         partager / rejoindre / synchroniser (testé)
 │   └── store.ts           foyer dans le Keychain
 ├── screens/               Accueil, Capture, Confirmation, Fiche, Recherche, Réglages
 └── test-support/testDb.ts base SQLite réelle en test (node:sqlite, FTS5 inclus)

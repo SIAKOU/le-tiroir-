@@ -20,3 +20,9 @@ test('génère un code si aucun n’est fourni', async () => {
   const blocs = r.getAllByLabelText(/bloc de code/);
   expect(blocs).toHaveLength(4);
 });
+
+test('affiche le lien complet à transmettre', async () => {
+  const lien = 'letiroir://f/6f1b6c1e-1111-2222-3333-444455556666/K7QM3XV9PK2BRT4N';
+  const r = await render(<PartageScreen code="K7QM-3XV9-PK2B-RT4N" lien={lien} />);
+  expect(r.getByText(lien)).toBeTruthy();
+});
