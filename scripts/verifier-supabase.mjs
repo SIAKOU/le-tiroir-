@@ -49,32 +49,31 @@ async function principal() {
     'Content-Type': 'application/json',
   };
 
-  // 2. Création du foyer
+  // 2. Création du foyer (fonction RPC : foyer + appartenance en une transaction)
   const sel = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString('base64');
-  const creation = await fetch(`${URL_BASE}/rest/v1/foyers`, {
+  const creation = await fetch(`${URL_BASE}/rest/v1/rpc/creer_foyer`, {
     method: 'POST',
     headers: { ...entetes, Prefer: 'return=representation' },
-    body: JSON.stringify({ sel }),
+    body: JSON.stringify({ p_sel: sel }),
   });
-  const foyers = await creation.json();
-  if (!creation.ok || !foyers[0]?.id) {
-    echec(`création du foyer (${creation.status}) ${JSON.stringify(foyers)}`);
+  const foyerId = await creation.json();
+  if (!creation.ok || typeof foyerId !== 'string') {
+    echec(`création du foyer (${creation.status}) ${JSON.stringify(foyerId)}`);
     return;
   }
-  const foyerId = foyers[0].id;
   ok(`foyer créé (${foyerId.slice(0, 8)}…)`);
 
-  // 3. Adhésion
-  const adhesion = await fetch(`${URL_BASE}/rest/v1/membres`, {
+  // 3. Adhésion depuis un second appareil (idempotente grâce à on conflict)
+  const adhesion = await fetch(`${URL_BASE}/rest/v1/rpc/rejoindre_foyer`, {
     method: 'POST',
-    headers: { ...entetes, Prefer: 'return=minimal' },
-    body: JSON.stringify({ foyer_id: foyerId, user_id: userId }),
+    headers: entetes,
+    body: JSON.stringify({ p_foyer_id: foyerId }),
   });
   if (!adhesion.ok) {
     echec(`adhésion (${adhesion.status}) ${await adhesion.text()}`);
     return;
   }
-  ok('adhésion enregistrée');
+  ok('adhésion idempotente (rejouer ne casse rien)');
 
   // 4. Lecture du sel (ce que fera le second appareil)
   const lectureSel = await fetch(

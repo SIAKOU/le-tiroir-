@@ -28,41 +28,45 @@ const verifier = async (reponse: Response, action: string): Promise<void> => {
   throw new Error(`Foyer : ${action} refusé (${reponse.status}) ${corps}`.trim());
 };
 
-/** Crée le foyer, y rattache l'utilisateur, et renvoie l'identifiant du foyer. */
+/**
+ * Crée le foyer et y rattache l'utilisateur, en une seule transaction.
+ *
+ * On passe par la fonction SQL `creer_foyer` et non par deux insertions : un
+ * `INSERT ... RETURNING` fait appliquer la politique SELECT à la ligne renvoyée,
+ * et cette politique exige d'être déjà membre — impossible avant la seconde
+ * insertion. La fonction fait tout côté serveur et ne renvoie que l'identifiant.
+ */
 export async function creerFoyerDistant(
   options: FoyersConfig & { sel: string }
 ): Promise<string> {
   const { config, session, sel } = options;
   const fetchImpl = config.fetchImpl ?? fetch;
 
-  const creation = await fetchImpl(`${base(config)}/rest/v1/foyers`, {
+  const reponse = await fetchImpl(`${base(config)}/rest/v1/rpc/creer_foyer`, {
     method: 'POST',
     headers: { ...entetes(config, session), Prefer: 'return=representation' },
-    body: JSON.stringify({ sel }),
+    body: JSON.stringify({ p_sel: sel }),
   });
-  await verifier(creation, 'création');
+  await verifier(reponse, 'création');
 
-  const lignes = (await creation.json()) as { id?: string }[];
-  const foyerId = lignes[0]?.id;
-  if (!foyerId) {
+  const foyerId = (await reponse.json()) as string | null;
+  if (typeof foyerId !== 'string' || foyerId.length === 0) {
     throw new Error("Foyer : le serveur n'a pas renvoyé d'identifiant.");
   }
-
-  await rejoindreFoyerDistant({ config, session, foyerId });
   return foyerId;
 }
 
-/** Rattache l'utilisateur courant à un foyer existant. */
+/** Rattache l'utilisateur courant à un foyer existant, via la fonction serveur. */
 export async function rejoindreFoyerDistant(
   options: FoyersConfig & { foyerId: string }
 ): Promise<void> {
   const { config, session, foyerId } = options;
   const fetchImpl = config.fetchImpl ?? fetch;
 
-  const reponse = await fetchImpl(`${base(config)}/rest/v1/membres`, {
+  const reponse = await fetchImpl(`${base(config)}/rest/v1/rpc/rejoindre_foyer`, {
     method: 'POST',
-    headers: { ...entetes(config, session), Prefer: 'return=minimal' },
-    body: JSON.stringify({ foyer_id: foyerId, user_id: session.userId }),
+    headers: entetes(config, session),
+    body: JSON.stringify({ p_foyer_id: foyerId }),
   });
   await verifier(reponse, 'adhésion');
 }

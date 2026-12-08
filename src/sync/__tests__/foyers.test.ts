@@ -31,8 +31,10 @@ function fauxServeur(reponses: unknown[]) {
   return { appels, fetchImpl };
 }
 
-test('créer un foyer insère le foyer puis l’appartenance', async () => {
-  const { appels, fetchImpl } = fauxServeur([[{ id: 'foyer-1' }], []]);
+test('créer un foyer passe par la fonction RPC transactionnelle', async () => {
+  // Un INSERT ... RETURNING ferait appliquer la politique SELECT à la ligne
+  // renvoyée, d'où un 42501 : la création doit être une seule transaction.
+  const { appels, fetchImpl } = fauxServeur(['foyer-1']);
 
   const foyerId = await creerFoyerDistant({
     config: { ...config, fetchImpl },
@@ -41,24 +43,31 @@ test('créer un foyer insère le foyer puis l’appartenance', async () => {
   });
 
   expect(foyerId).toBe('foyer-1');
-  expect(appels[0].url).toContain('/rest/v1/foyers');
+  expect(appels).toHaveLength(1);
+  expect(appels[0].url).toContain('/rest/v1/rpc/creer_foyer');
   expect(appels[0].methode).toBe('POST');
-  expect(appels[0].corps).toEqual({ sel: 'c2VsLTE2LW9jdGV0cw==' });
-  expect(appels[1].url).toContain('/rest/v1/membres');
-  expect(appels[1].corps).toEqual({ foyer_id: 'foyer-1', user_id: 'user-1' });
+  expect(appels[0].corps).toEqual({ p_sel: 'c2VsLTE2LW9jdGV0cw==' });
 });
 
 test('les appels portent le jeton de session', async () => {
-  const { appels, fetchImpl } = fauxServeur([[{ id: 'foyer-1' }], []]);
+  const { appels, fetchImpl } = fauxServeur(['foyer-1']);
   await creerFoyerDistant({ config: { ...config, fetchImpl }, session, sel: 'c2Vs' });
   expect(appels[0].entetes.Authorization).toBe('Bearer jeton-session');
 });
 
-test('rejoindre un foyer insère seulement l’appartenance', async () => {
-  const { appels, fetchImpl } = fauxServeur([[]]);
+test('créer un foyer sans identifiant renvoyé lève', async () => {
+  const { fetchImpl } = fauxServeur([null]);
+  await expect(
+    creerFoyerDistant({ config: { ...config, fetchImpl }, session, sel: 'c2Vs' })
+  ).rejects.toThrow(/identifiant/i);
+});
+
+test('rejoindre un foyer passe par la fonction RPC', async () => {
+  const { appels, fetchImpl } = fauxServeur([true]);
   await rejoindreFoyerDistant({ config: { ...config, fetchImpl }, session, foyerId: 'foyer-9' });
   expect(appels).toHaveLength(1);
-  expect(appels[0].corps).toEqual({ foyer_id: 'foyer-9', user_id: 'user-1' });
+  expect(appels[0].url).toContain('/rest/v1/rpc/rejoindre_foyer');
+  expect(appels[0].corps).toEqual({ p_foyer_id: 'foyer-9' });
 });
 
 test('lire le sel d’un foyer distant', async () => {
