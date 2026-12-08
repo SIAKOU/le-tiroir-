@@ -27,6 +27,7 @@ jest.mock('../supabase', () => ({
 }));
 jest.mock('../store', () => {
   let sauve: unknown = null;
+  const curseurs: Record<string, string> = {};
   return {
     sauverFoyer: jest.fn(async (foyer: unknown) => {
       sauve = foyer;
@@ -34,6 +35,10 @@ jest.mock('../store', () => {
     lireFoyer: jest.fn(async () => sauve),
     oublierFoyer: jest.fn(async () => {
       sauve = null;
+    }),
+    lireCurseur: jest.fn(async (espaceId: string) => curseurs[espaceId] ?? null),
+    sauverCurseur: jest.fn(async (espaceId: string, updatedAt: string) => {
+      curseurs[espaceId] = updatedAt;
     }),
   };
 });

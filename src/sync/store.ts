@@ -47,3 +47,21 @@ export async function lireFoyer(): Promise<FoyerLocal | null> {
 export async function oublierFoyer(): Promise<void> {
   await SecureStore.deleteItemAsync(FOYER_STORE_KEY);
 }
+
+const curseurKey = (espaceId: string) => `lettiroir.curseur.${espaceId}`;
+
+/**
+ * Dernier horodatage synchronisé pour un foyer.
+ *
+ * Sans lui, chaque cycle redemande tout le foyer : coûteux sur un forfait
+ * mobile, et inutile puisque le serveur sait filtrer par `updated_at`.
+ */
+export async function lireCurseur(espaceId: string): Promise<string | null> {
+  return SecureStore.getItemAsync(curseurKey(espaceId));
+}
+
+export async function sauverCurseur(espaceId: string, updatedAt: string): Promise<void> {
+  await SecureStore.setItemAsync(curseurKey(espaceId), updatedAt, {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
+}

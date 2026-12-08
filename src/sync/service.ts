@@ -16,7 +16,7 @@ import { creerFoyerDistant, lireSelFoyer, rejoindreFoyerDistant, selDepuisBase64
 import { decoderLienFoyer, encoderLienFoyer, normaliserCode } from './foyer';
 import { createSupabaseTransport, type SupabaseConfig } from './supabase';
 import { cleFoyer, creerFoyerLocal, synchroniserFoyer, type FoyerLocal } from './partage';
-import { lireFoyer, sauverFoyer } from './store';
+import { lireCurseur, lireFoyer, sauverCurseur, sauverFoyer } from './store';
 import type { SyncResultat } from './engine';
 
 type Environnement = Record<string, string | undefined>;
@@ -117,11 +117,13 @@ export async function synchroniserMaintenant(
 
   const { transport } = await ouvrirContexte(env);
   const elements = await listElements(foyer.espaceId);
+  const depuis = await lireCurseur(foyer.espaceId);
 
   const resultat = await synchroniserFoyer({
     foyer,
     transport,
     elementsLocaux: elements,
+    depuis,
     appliquer: async (element: Element) => {
       await upsertElement(element);
     },
@@ -130,6 +132,14 @@ export async function synchroniserMaintenant(
       await deleteElement(id);
     },
   });
+
+  // Le curseur avance au plus grand horodatage connu : ce qui a été appliqué
+  // comme ce qui a été poussé, pour ne rien redemander au cycle suivant.
+  const horodatages = [...elements.map(e => e.modifieLe), depuis ?? ''].filter(Boolean);
+  const plusRecent = horodatages.sort().at(-1);
+  if (plusRecent) {
+    await sauverCurseur(foyer.espaceId, plusRecent);
+  }
 
   const apres = await listElements(foyer.espaceId);
   await syncNotifications(toPlanInputs(apres, defaultDelais));

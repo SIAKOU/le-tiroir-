@@ -58,3 +58,14 @@ create policy "mettre a jour les records de ses foyers" on records
   for update using (
     espace_id in (select foyer_id from membres where user_id = auth.uid())
   );
+
+-- --- Écriture (ajouté : la version initiale n'autorisait que la lecture) ---
+
+create policy "creer un foyer" on foyers
+  for insert to authenticated with check (true);
+
+create policy "rejoindre un foyer" on membres
+  for insert to authenticated with check (user_id = auth.uid());
+
+create policy "quitter un foyer" on membres
+  for delete to authenticated using (user_id = auth.uid());

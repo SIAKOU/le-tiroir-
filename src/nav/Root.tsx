@@ -11,6 +11,7 @@ import { getElement, updateElement, type Element } from '../db/elementRepo';
 import { ensurePersonalEspace, getEntrepriseEspace } from '../db/espaceRepo';
 import { askPermission } from '../notify/schedule';
 import { rafraichirRappels } from '../notify/refresh';
+import { synchroniserMaintenant } from '../sync/service';
 import { useAppLock } from '../security/lock';
 import { CaptureScreen } from '../screens/CaptureScreen';
 import { ElementScreen } from '../screens/ElementScreen';
@@ -48,6 +49,13 @@ export function Root() {
       await askPermission();
       if (annule) return;
       await rafraichirRappels(null);
+      // Hors ligne, l'échec est normal et silencieux : les données locales
+      // restent la source de vérité.
+      try {
+        await synchroniserMaintenant();
+      } catch {
+        // ignoré volontairement
+      }
     })();
     return () => {
       annule = true;
@@ -98,6 +106,7 @@ export function Root() {
         typeEspace={typeEspace}
         onTermine={() => {
           void rafraichirRappels(null);
+          void synchroniserMaintenant().catch(() => undefined);
           setEcran('accueil');
         }}
         onAnnuler={retour}
