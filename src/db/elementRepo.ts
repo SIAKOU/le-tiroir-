@@ -1,0 +1,188 @@
+/**
+ * Éléments à suivre : l'unité centrale du produit. Un papier, une date, une
+ * personne, un espace.
+ */
+import { newId } from '../lib/id';
+import { joursRestants, urgence, type Recurrence, type TypeElement } from '../domain/echeance';
+import { getDb } from './connection';
+
+export interface Element {
+  id: string;
+  espaceId: string;
+  personneId: string | null;
+  titre: string;
+  type: TypeElement;
+  emetteur: string | null;
+  dateEmission: string | null;
+  dateEcheance: string | null;
+  recurrence: Recurrence;
+  montant: number | null;
+  devise: string;
+  emplacementOriginal: string | null;
+  note: string | null;
+  creeLe: string;
+  modifieLe: string;
+}
+
+export interface NewElement {
+  espaceId: string;
+  titre: string;
+  type: TypeElement;
+  dateEcheance: string | null;
+  personneId?: string | null;
+  emetteur?: string | null;
+  dateEmission?: string | null;
+  recurrence?: Recurrence;
+  montant?: number | null;
+  emplacementOriginal?: string | null;
+  note?: string | null;
+}
+
+export interface Dashboard {
+  retard: Element[];
+  semaine: Element[];
+  mois: Element[];
+  aJour: number;
+}
+
+interface ElementRow {
+  id: string;
+  espace_id: string;
+  personne_id: string | null;
+  titre: string;
+  type: TypeElement;
+  emetteur: string | null;
+  date_emission: string | null;
+  date_echeance: string | null;
+  recurrence: Recurrence;
+  montant: number | null;
+  devise: string;
+  emplacement_original: string | null;
+  note: string | null;
+  cree_le: string;
+  modifie_le: string;
+}
+
+const mapElement = (row: ElementRow): Element => ({
+  id: row.id,
+  espaceId: row.espace_id,
+  personneId: row.personne_id,
+  titre: row.titre,
+  type: row.type,
+  emetteur: row.emetteur,
+  dateEmission: row.date_emission,
+  dateEcheance: row.date_echeance,
+  recurrence: row.recurrence,
+  montant: row.montant,
+  devise: row.devise,
+  emplacementOriginal: row.emplacement_original,
+  note: row.note,
+  creeLe: row.cree_le,
+  modifieLe: row.modifie_le,
+});
+
+const SELECT_COLUMNS = `id, espace_id, personne_id, titre, type, emetteur, date_emission,
+  date_echeance, recurrence, montant, devise, emplacement_original, note, cree_le, modifie_le`;
+
+/** Enregistre un élément. `dateEcheance` peut être nulle sans bloquer. */
+export async function createElement(input: NewElement): Promise<Element> {
+  const titre = input.titre.trim();
+  if (!titre) {
+    throw new Error("Le titre de l'élément est obligatoire.");
+  }
+  const db = await getDb();
+  const id = newId();
+  const now = new Date().toISOString();
+
+  await db.runAsync(
+    `INSERT INTO element (
+      id, espace_id, personne_id, titre, type, emetteur, date_emission, date_echeance,
+      recurrence, montant, devise, emplacement_original, note, cree_le, modifie_le
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      input.espaceId,
+      input.personneId ?? null,
+      titre,
+      input.type,
+      input.emetteur ?? null,
+      input.dateEmission ?? null,
+      input.dateEcheance,
+      input.recurrence ?? 'aucune',
+      input.montant ?? null,
+      'EUR',
+      input.emplacementOriginal ?? null,
+      input.note ?? null,
+      now,
+      now,
+    ]
+  );
+
+  const created = await getElement(id);
+  if (!created) {
+    throw new Error("L'élément n'a pas pu être relu après insertion.");
+  }
+  return created;
+}
+
+export async function getElement(id: string): Promise<Element | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<ElementRow>(
+    `SELECT ${SELECT_COLUMNS} FROM element WHERE id = ?`,
+    [id]
+  );
+  return row ? mapElement(row) : null;
+}
+
+/** Tous les éléments d'un espace (`null` = tous les espaces), échéance d'abord. */
+export async function listElements(espaceId: string | null): Promise<Element[]> {
+  const db = await getDb();
+  const rows = espaceId
+    ? await db.getAllAsync<ElementRow>(
+        `SELECT ${SELECT_COLUMNS} FROM element WHERE espace_id = ? ORDER BY date_echeance IS NULL, date_echeance`,
+        [espaceId]
+      )
+    : await db.getAllAsync<ElementRow>(
+        `SELECT ${SELECT_COLUMNS} FROM element ORDER BY date_echeance IS NULL, date_echeance`
+      );
+  return rows.map(mapElement);
+}
+
+/** Regroupe les éléments en bandes d'urgence pour l'accueil. */
+export function groupByUrgence(elements: Element[], now: Date): Dashboard {
+  const dashboard: Dashboard = { retard: [], semaine: [], mois: [], aJour: 0 };
+
+  for (const element of elements) {
+    if (!element.dateEcheance) {
+      dashboard.aJour += 1;
+      continue;
+    }
+    const jours = joursRestants(element.dateEcheance, now);
+    switch (urgence(jours)) {
+      case 'retard':
+        dashboard.retard.push(element);
+        break;
+      case 'semaine':
+        dashboard.semaine.push(element);
+        break;
+      case 'mois':
+        dashboard.mois.push(element);
+        break;
+      default:
+        dashboard.aJour += 1;
+    }
+  }
+
+  const byDate = (a: Element, b: Element) =>
+    (a.dateEcheance ?? '').localeCompare(b.dateEcheance ?? '');
+  dashboard.retard.sort(byDate);
+  dashboard.semaine.sort(byDate);
+  dashboard.mois.sort(byDate);
+
+  return dashboard;
+}
+
+/** Tableau de bord de l'accueil. `espaceId` à `null` réunit tous les espaces. */
+export async function listDashboard(espaceId: string | null, now: Date): Promise<Dashboard> {
+  return groupByUrgence(await listElements(espaceId), now);
+}
