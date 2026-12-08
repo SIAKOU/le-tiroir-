@@ -5,20 +5,38 @@
  * Pas de bibliothèque de navigation pour l'instant : trois écrans et un état
  * suffisent. Une pile complète serait de la dépendance sans usage.
  */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppLock } from '../security/lock';
 import { ensurePersonalEspace } from '../db/espaceRepo';
+import { askPermission } from '../notify/schedule';
+import { rafraichirRappels } from '../notify/refresh';
 import { CaptureScreen } from '../screens/CaptureScreen';
 import { HomeScreen } from '../screens/HomeScreen';
+import { SettingsScreen } from '../screens/SettingsScreen';
 
-type Ecran = 'accueil' | 'capture';
+type Ecran = 'accueil' | 'capture' | 'reglages';
 
 export function Root() {
   const { state, unlock } = useAppLock();
   const [erreur, setErreur] = useState<string | null>(null);
   const [ecran, setEcran] = useState<Ecran>('accueil');
   const [espaceActif, setEspaceActif] = useState<string>('');
+
+  // Reprogrammation des rappels à l'ouverture : un redémarrage du téléphone
+  // peut avoir effacé les notifications planifiées.
+  useEffect(() => {
+    if (state !== 'ouvert') return;
+    let annule = false;
+    (async () => {
+      await askPermission();
+      if (annule) return;
+      await rafraichirRappels(null);
+    })();
+    return () => {
+      annule = true;
+    };
+  }, [state]);
 
   const onUnlock = useCallback(async () => {
     const ok = await unlock();
@@ -50,13 +68,25 @@ export function Root() {
     return (
       <CaptureScreen
         espaceId={espaceActif}
-        onTermine={() => setEcran('accueil')}
+        onTermine={() => {
+          void rafraichirRappels(null);
+          setEcran('accueil');
+        }}
         onAnnuler={() => setEcran('accueil')}
       />
     );
   }
 
-  return <HomeScreen onScanner={demarrerCapture} />;
+  if (ecran === 'reglages') {
+    return <SettingsScreen onEffacer={() => setEcran('accueil')} />;
+  }
+
+  return (
+    <HomeScreen
+      onScanner={demarrerCapture}
+      onReglages={() => setEcran('reglages')}
+    />
+  );
 }
 
 const styles = StyleSheet.create({

@@ -16,9 +16,10 @@ const VIDE: Dashboard = { retard: [], semaine: [], mois: [], aJour: 0 };
 export interface HomeScreenProps {
   now?: Date;
   onScanner?: (espaceId: string | null) => void;
+  onReglages?: () => void;
 }
 
-export function HomeScreen({ now, onScanner }: HomeScreenProps) {
+export function HomeScreen({ now, onScanner, onReglages }: HomeScreenProps) {
   // La date de référence est figée au montage : sans cela, `new Date()` crée un
   // objet neuf à chaque rendu et relance l'effet de chargement en boucle.
   const reference = useRef(now ?? new Date()).current;
@@ -69,7 +70,12 @@ export function HomeScreen({ now, onScanner }: HomeScreenProps) {
 
   return (
     <View style={styles.ecran}>
-      <Text style={styles.marque}>Le Tiroir</Text>
+      <View style={styles.entete}>
+        <Text style={styles.marque}>Le Tiroir</Text>
+        <Pressable onPress={onReglages} accessibilityRole="button" accessibilityLabel="Réglages">
+          <Text style={styles.reglages}>Réglages</Text>
+        </Pressable>
+      </View>
       <EspaceSwitcher espaces={espaces} value={espaceId} onChange={onChange} />
 
       <ScrollView contentContainerStyle={styles.contenu}>
@@ -116,7 +122,15 @@ function Section({
 const styles = StyleSheet.create({
   ecran: { flex: 1, backgroundColor: '#F6F5F2' },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  marque: { fontSize: 28, fontWeight: '700', paddingHorizontal: 16, paddingTop: 12, color: '#1A1A1A' },
+  entete: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  marque: { fontSize: 28, fontWeight: '700', color: '#1A1A1A' },
+  reglages: { fontSize: 15, color: '#6B6B6B' },
   contenu: { padding: 16, paddingBottom: 120 },
   section: { marginBottom: 20 },
   sectionTitre: { fontSize: 13, fontWeight: '700', letterSpacing: 1, color: '#6B6B6B', marginBottom: 8 },
