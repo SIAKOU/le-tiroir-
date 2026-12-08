@@ -10,7 +10,7 @@ compte n'est obligatoire.
 - Conception : [`docs/superpowers/specs/2026-12-08-le-tiroir-design.md`](docs/superpowers/specs/2026-12-08-le-tiroir-design.md)
 - Plan : [`docs/superpowers/plans/2026-12-08-le-tiroir-v1.md`](docs/superpowers/plans/2026-12-08-le-tiroir-v1.md)
 - Validation appareils : [`docs/validations/2026-12-08-v1-appareils.md`](docs/validations/2026-12-08-v1-appareils.md)
-- **État : v1 codée et testée en local (60 tests verts). Reste le build interne et la validation sur appareils réels.**
+- **État : v1 codée et testée en local (62 tests verts). Reste le build interne et la validation sur appareils réels.**
 
 ## Identifiants
 
@@ -25,7 +25,7 @@ compte n'est obligatoire.
 
 ```bash
 npm install
-npm test            # 60 tests
+npm test            # 62 tests
 npm run typecheck   # tsc --noEmit
 
 npx expo start --dev-client   # build natif obligatoire : SQLCipher et ML Kit
@@ -86,5 +86,5 @@ La checklist `docs/validations/2026-12-08-v1-appareils.md` couvre ces 14 points.
 2. **`@react-native-ml-kit/text-recognition` est marqué « non testé » sur la New
    Architecture** par `expo-doctor`. À valider en priorité ; si l'OCR échoue, remplacer par
    `react-native-vision-camera` + plugin de reconnaissance de texte.
-3. **L'export écrit les CSV dans le cache** ; la création du ZIP final est à terminer
-   (voir le ruling correspondant).
+3. **L'export est complet** : archive ZIP (elements.csv, espaces.csv, documents) écrite
+   dans le cache puis partagée par l'utilisateur.
